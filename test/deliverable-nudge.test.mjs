@@ -58,3 +58,11 @@ test('a host without ctx.on is tolerated', () => {
   assert.doesNotThrow(() => registerDeliverableNudge({}, {}))
   assert.doesNotThrow(() => registerDeliverableNudge(null, {}))
 })
+
+test('the added section carries a finite order, which DSH 0.3 persists with the system message', async () => {
+  let hook
+  registerDeliverableNudge({on:(_name,callback)=>{hook=callback}})
+  const assembled=await hook({},{},async()=>({sections:[{name:'host',order:0,text:'x'}]}))
+  assert.equal(assembled.sections.length,2)
+  assert.ok(assembled.sections.every(section=>Number.isFinite(section.order)))
+})

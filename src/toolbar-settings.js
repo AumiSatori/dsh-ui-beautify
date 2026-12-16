@@ -74,7 +74,7 @@ function classifyLegacy(seat){
   if(has('.dcb-theme-toggle'))return 'theme'
   if(has('.dcb-find-entry'))return 'search'
   if(has('.dcb-focus-toggle'))return 'focus'
-  if(has('.dcb-entry'))return 'summary'
+  if(has('.dcb-entry')||has('[data-session-panel-toggle]'))return 'summary'
   if(has('[data-dcb-header-settings]'))return 'settings'
   if(has('[data-sidebar-right-expand]'))return 'rightSidebar'
   const buttons=seat.matches('button')?[seat]:[...seat.querySelectorAll('button')]
@@ -91,7 +91,7 @@ function buttonKind(button){
   if(button.matches('.dcb-theme-toggle'))return 'theme'
   if(button.matches('.dcb-find-entry'))return 'search'
   if(button.matches('.dcb-focus-toggle'))return 'focus'
-  if(button.matches('.dcb-entry'))return 'summary'
+  if(button.matches('.dcb-entry,[data-session-panel-toggle]'))return 'summary'
   if(button.matches('[data-dcb-header-settings]'))return 'settings'
   if(button.matches('[data-sidebar-right-expand]'))return 'rightSidebar'
   const text=labelOf(button),kind=button.getAttribute('data-dcb-icon')

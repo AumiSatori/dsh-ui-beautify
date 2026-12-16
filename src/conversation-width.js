@@ -2,6 +2,9 @@ import {nativeSidebarWidth} from './host-sidebar-width.js'
 
 const NATIVE_KEY='dsh.conversation.contentWidth'
 const KEY='dsh-ui-beautify:conversation-width:v1'
+// DSH 0.3 reserves room for its docked Session panel from RESOLVED, not from
+// TEXT. Publish both, or the card covers the transcript at a custom width.
+const RESOLVED='--dsh-chat-content-width-resolved'
 const TEXT='--dsh-chat-content-width',USER='--dsh-chat-user-width',MARK='data-dcb-chat-width-mode'
 const names=name=>`:is([class$="_${name}"],[class*="_${name} "])`
 const positive=value=>typeof value==='number'&&Number.isFinite(value)&&value>0?value:null
@@ -38,6 +41,7 @@ export function createConversationWidth(doc,win){
   function release(body,record){
     record.resize.disconnect();record.observer.disconnect()
     if(record.value)body.style.setProperty(TEXT,record.value,record.priority);else body.style.removeProperty(TEXT)
+    if(record.resolved)body.style.setProperty(RESOLVED,record.resolved,record.resolvedPriority);else body.style.removeProperty(RESOLVED)
     // Leave the still-mounted native controls on the active mode's preference.
     // Otherwise their last temporary drag/resize publication can survive removal.
     if(body.isConnected){
@@ -78,7 +82,7 @@ export function createConversationWidth(doc,win){
     for(const body of bodies){
       let record=records.get(body)
       if(!record){
-        record={root:body.parentElement,mark:body.getAttribute(MARK),value:body.style.getPropertyValue(TEXT),priority:body.style.getPropertyPriority(TEXT)}
+        record={root:body.parentElement,mark:body.getAttribute(MARK),value:body.style.getPropertyValue(TEXT),priority:body.style.getPropertyPriority(TEXT),resolved:body.style.getPropertyValue(RESOLVED),resolvedPriority:body.style.getPropertyPriority(RESOLVED)}
         record.resize=new win.ResizeObserver(schedule);record.resize.observe(body)
         record.observer=new win.MutationObserver(schedule);record.observer.observe(record.root,{attributes:true,attributeFilter:['style','data-dcb-sidebar-layout-lock']})
         const phase=body.closest('[data-phase]')
@@ -102,6 +106,7 @@ export function createConversationWidth(doc,win){
       if(drag?.record===record&&drag.mode===mode)write(NATIVE_KEY,String(width))
       const value=width+'px'
       if(body.style.getPropertyValue(TEXT)!==value||body.style.getPropertyPriority(TEXT)!=='important')body.style.setProperty(TEXT,value,'important')
+      if(body.style.getPropertyValue(RESOLVED)!==value||body.style.getPropertyPriority(RESOLVED)!=='important')body.style.setProperty(RESOLVED,value,'important')
       if(body.getAttribute(MARK)!==mode)body.setAttribute(MARK,mode)
     }
   }

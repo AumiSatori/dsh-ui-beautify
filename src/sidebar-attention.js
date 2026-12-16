@@ -91,6 +91,15 @@ export const sidebarAttentionCss=`
 
 // Read only the host's root status sources and already-retained event tails.
 // Navigation uses the host only after an explicit session-list activation.
+// DSH 0.2 exposes the status table on `uiSession`. DSH 0.3 made it a service of
+// its own, and reading the old property there throws on every access.
+export function withSessionStatus(scope,uiSession,use){
+  let status=null
+  try{status=uiSession?.sessionStatus||null}catch{/* separate service, injected below */}
+  if(status)use(scope,status)
+  else scope.inject?.(['uiSession.sessionStatus'],inner=>use(inner,inner.get('uiSession.sessionStatus')))
+}
+
 export function createSidebarAttention(doc,win){
   const quiet=win.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
   const states=new Map(),acknowledged=new Map(),failures=new Map(),tails=new Map(),cells=new Map()
@@ -305,7 +314,7 @@ export function createSidebarAttention(doc,win){
   }
   function sync(nextEnabled=enabled){
     enabled=nextEnabled;if(disposed)return
-    const list=services?.sessions?.list?.getSnapshot(),statuses=services?.uiSession?.sessionStatus?.getSnapshot()
+    const list=services?.sessions?.list?.getSnapshot(),statuses=services?.sessionStatus?.getSnapshot()
     if(!list||!statuses){hide(true);return}
     // byId also contains catalog-only children. ids is the host's actual
     // conversation list; older hosts may provide only byId.
@@ -352,12 +361,13 @@ export function createSidebarAttention(doc,win){
   }
   function disconnect(){for(const off of unsubscribers)off?.();unsubscribers=[];for(const tail of tails.values())tail.off();tails.clear();notifications.clear();opening=null;closePopup(true);services=null}
   function connect(value){
-    disconnect();services=value
-    if(value?.sessions?.list&&value?.uiSession?.sessionStatus){
-      unsubscribers.push(value.sessions.list.subscribe(schedule),value.uiSession.sessionStatus.subscribe(schedule))
+    disconnect();services=value&&{...value,sessionStatus:value.sessionStatus||value.uiSession?.sessionStatus}
+    const current=services
+    if(value?.sessions?.list&&current.sessionStatus){
+      unsubscribers.push(value.sessions.list.subscribe(schedule),current.sessionStatus.subscribe(schedule))
       if(value.remote?.$on)unsubscribers.push(value.remote.$on('api-session/error',id=>{failures.set(id,{});schedule()}),value.remote.$on('api-session/status',(id,running)=>{if(running)failures.delete(id);schedule()}))
     }
-    schedule();return()=>{if(services===value){disconnect();hide(true)}}
+    schedule();return()=>{if(services===current){disconnect();hide(true)}}
   }
   const observer=new win.MutationObserver(records=>{if(records.some(record=>!record.target.closest?.('.dcb-sidebar-attention,.dcb-attention-popover')&&(record.type==='attributes'||[...record.addedNodes,...record.removedNodes].some(node=>node.nodeType===1&&(node.matches(names('frame')+', [data-conversation-content]')||node.querySelector(names('frame')+', [data-conversation-content]'))))))schedule()})
   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-sidebar-collapsed','data-dcb-sidebar-moving','data-conversation-session','data-dcb-focus-frame']})

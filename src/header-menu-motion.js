@@ -1,7 +1,12 @@
+import {hostStyleText} from './host-styles.js'
+
 const MARK='data-dcb-header-menu',MOVING='data-dcb-header-menu-moving',GHOST='data-dcb-header-menu-ghost'
 const resting={opacity:1,transform:'none',filter:'blur(0px)'},folded={opacity:0,transform:'translateY(-8px) scale(.96)',filter:'blur(3px)'}
 const enterEase='cubic-bezier(.22,.8,.26,1)',exitEase='cubic-bezier(.4,0,.2,1)'
 const catalogModules={subagent:'@deepseek-ai/dsh-client-ui-subagent/SubagentHeaderLineage.module.css',jobs:'@deepseek-ai/dsh-client-ui-jobs/JobListAction.module.css'}
+// DSH 0.3 merged the lineage styles into its catalog. Only the menu is matched
+// there: its trigger may open the parent Session, so that click stays native.
+const mergedMenus={subagent:'@deepseek-ai/dsh-client-ui-subagent/SubagentCatalog.module.css'}
 const menuFrames=(kind,from,to)=>Object.hasOwn(catalogModules,kind)?[{transform:from.transform},{transform:to.transform}]:[from,to]
 
 export const headerMenuMotionCss=`
@@ -19,9 +24,10 @@ export function createHeaderMenuMotion(doc,win,{enabled=true}={}){
   const allowed=()=>active&&!disposed&&!doc.hidden&&!quiet.matches
   const visual=node=>{const s=win.getComputedStyle(node);return{opacity:s.opacity,transform:s.transform,filter:s.filter}}
   function moduleClass(module,name){
-    const css=doc.querySelector(`style[data-plugin-css="${module}"]`)?.textContent||''
+    const css=hostStyleText(doc,module)
     return css.match(new RegExp('\\.([\\w-]+_'+name+')(?=[\\s{.,:#>+~\\[])'))?.[1]
   }
+  const catalogMenu=kind=>moduleClass(catalogModules[kind],'menu')||(mergedMenus[kind]?moduleClass(mergedMenus[kind],'menu'):undefined)
   function triggerKind(node){
     if(!node?.closest)return null
     const button=node.closest('button')
@@ -45,8 +51,8 @@ export function createHeaderMenuMotion(doc,win,{enabled=true}={}){
   }
   function identify(node){
     if(node.nodeType!==1||node.hasAttribute(GHOST))return null
-    for(const [kind,module]of Object.entries(catalogModules)){
-      const name=moduleClass(module,'menu')
+    for(const kind of Object.keys(catalogModules)){
+      const name=catalogMenu(kind)
       if(name&&node.classList.contains(name))return kind
     }
     if(node.getAttribute('role')!=='menu'||!node.hasAttribute('data-menu-material'))return null
@@ -168,7 +174,7 @@ export function createHeaderMenuMotion(doc,win,{enabled=true}={}){
   function attachTree(node,animate=true){
     if(node.nodeType!==1)return
     attach(node,animate)
-    const catalogs=Object.values(catalogModules).map(module=>moduleClass(module,'menu')).filter(Boolean).map(name=>'.'+name)
+    const catalogs=Object.keys(catalogModules).map(catalogMenu).filter(Boolean).map(name=>'.'+name)
     for(const menu of node.querySelectorAll(['[role="menu"][data-menu-material]',...catalogs].join(',')))attach(menu,animate)
   }
   function changesReceived(changes){

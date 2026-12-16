@@ -1,5 +1,5 @@
 import {motion} from './motion.js'
-import {streamSpring,sampleStreamSpring,streamSpringKeyframes} from './stream-spring.js'
+import {streamSpring,sampleStreamSpring,streamSpringKeyframes,streamClipKeyframes} from './stream-spring.js'
 const FLOW='[data-chat-flow]:not([data-step-process-content])',MARK='data-dcb-send-scroll-row'
 const KEYS=new Set(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown','Escape'])
 // Rows are only the paint carrier for a send-time offset. The cap keeps the
@@ -47,7 +47,7 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
   let pending=0
   for(const [row,record] of job.effects){
    const value=row.isConnected?own(job,row):0
-   record.animation.cancel()
+   record.animation.cancel();record.clip?.cancel()
    if(row.isConnected&&Math.abs(value)>=.5){
     const animation=row.animate([{transform:lift(value)},{transform:lift(0)}],{duration:FADE_MS,easing:motion.ease.smooth,id:'dcb-send-scroll-fade'})
     animation.finished.catch(()=>{}).finally(()=>row.removeAttribute(MARK))
@@ -61,7 +61,7 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
   if(jobs.get(job.flow)!==job)return
   jobs.delete(job.flow);win.clearTimeout(job.timer)
   if(reason==='cancel'||reason==='done'&&Math.abs(job.to)<.5){
-   for(const [row,record] of job.effects){record.animation.cancel();record.mark===null?row.removeAttribute(MARK):row.setAttribute(MARK,record.mark)}
+   for(const [row,record] of job.effects){record.animation.cancel();record.clip?.cancel();record.mark===null?row.removeAttribute(MARK):row.setAttribute(MARK,record.mark)}
    restore(job)
    return
   }
@@ -182,6 +182,29 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
   return result
  }
  function remember(job,rows){if(intent?.flow===job.flow)intent.layout=new Map(rows.map(row=>[row,placed(row,job.scroll,job)]))}
+ // New lines rise from under the running status, which stays where it is. Both
+ // are painted without a background, so the lines crossed the status on the way
+ // up. Take the layout edges here, while the shared measurement is still valid.
+ function underRows(job,rows){
+  const status=job.list.querySelector(':scope > [data-chat-running]:not([data-holding])')||job.flow.querySelector('[data-chat-running]:not([data-holding])')
+  if(!status)return null
+  const edge=(row,side)=>measured(row).box[side]-painted(job,row),top=edge(status,'top')
+  return measured(status).box.height?{status,gaps:rows.filter(row=>row!==status&&!row.contains(status)).map(row=>[row,top-edge(row,'bottom')]).filter(([,gap])=>gap>-1)}:null
+ }
+ // The clip runs beside the row's own glide and on its exact timeline; the
+ // glide itself, its spring and its compositing stay untouched.
+ function clipRows(job,{status,gaps},t){
+  const at=record=>record.animation.currentTime??t-record.spring.started,lower=job.effects.get(status)
+  for(const [row,gap] of gaps){
+   const record=job.effects.get(row);if(!record?.spring)continue
+   record.clip?.cancel();record.clip=null
+   const frames=streamClipKeyframes(record.spring,gap,lower?.spring||null,lower?.spring?at(lower)-at(record):0)
+   if(!frames)continue
+   const clip=row.animate(frames,{duration:record.spring.duration,easing:'linear',id:'dcb-send-scroll-clip'})
+   if(record.animation.startTime!==null)clip.startTime=record.animation.startTime;else clip.currentTime=at(record)
+   clip.finished.catch(()=>{});record.clip=clip
+  }
+ }
  function schedule(){if(!frame)frame=win.requestAnimationFrame(flush)}
  function flush(){
   frame=0;if(disposed||!(enabled||follow)||quiet.matches||doc.hidden){clear();return}
@@ -244,6 +267,7 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
    // Finish geometry reads before replacing animations. All repeated reads of
    // a visible row within this update share the same pre-write measurement.
    if(job.stream&&continuous)remember(job,rows)
+   const below=job.stream&&continuous?underRows(job,rows):null
    const previous=job.effects;job.effects=new Map();win.clearTimeout(job.timer)
    // Clip overflow at its unchanged layout box so translated rows cannot grow
    // the native scroll range. No transcript wrapper, copy or screenshot.
@@ -271,7 +295,7 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
     // still until a multiline composer finished shrinking, then let it jump.
     const from=keep&&state?state.position+delta:starts.get(row)??job.from
     const spring=continuous&&job.stream?streamSpring(from,job.to,state?state.velocity:0,t):null
-    old?.animation.cancel();row.setAttribute(MARK,'')
+    old?.animation.cancel();old?.clip?.cancel();row.setAttribute(MARK,'')
     const animation=row.animate(spring?springFrames(spring):[{transform:lift(from)},{transform:lift(job.to)}],{duration:spring?.duration??job.duration,easing:spring?'linear':job.easing,fill:'forwards',id:'dcb-send-scroll'})
     // A running spring is sampled at the frame's timeline time, which a long
     // host task (session switch, first render) holds while the compositor keeps
@@ -281,7 +305,8 @@ export function createComposerScrollMotion(doc,win,initiallyEnabled=false){
     if(spring&&state&&typeof frameTime==='number')animation.startTime=frameTime;else animation.currentTime=spring?0:t-job.start;animation.finished.catch(()=>{});job.effects.set(row,{animation,mark:old?.mark??null,spring})
     if(spring)deadline=Math.max(deadline,spring.started+spring.duration)
    }
-   for(const [row,record]of previous){record.animation.cancel();record.mark===null?row.removeAttribute(MARK):row.setAttribute(MARK,record.mark)}
+   for(const [row,record]of previous){record.animation.cancel();record.clip?.cancel();record.mark===null?row.removeAttribute(MARK):row.setAttribute(MARK,record.mark)}
+   if(below)clipRows(job,below,t)
    job.starts=starts
    if(job.stream&&!continuous)remember(job,rows)
    if(continuous&&job.stream)job.duration=deadline-job.start

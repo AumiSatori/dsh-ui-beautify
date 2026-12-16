@@ -25,6 +25,19 @@ export function streamSpring(from,to,velocity=0,started=0){
   return spring
 }
 
+// A gliding row is painted below its layout box, across whatever sits under it.
+// These frames cut the part that would cross the edge of the row below, `gap`
+// px under this one; a negative inset cuts nothing. `below` may glide as well,
+// `lead` ms further along its own spring. Null when the two never meet.
+export function streamClipKeyframes(spring,gap,below=null,lead=0){
+  const steps=Math.ceil(spring.duration/32),cuts=Array.from({length:steps+1},(_,index)=>{
+    const ms=index/steps*spring.duration
+    return sampleStreamSpring(spring,ms).position-(below?sampleStreamSpring(below,ms+lead).position:0)-gap
+  })
+  if(Math.max(...cuts)<=.5)return null
+  return cuts.map((cut,index)=>({offset:index/steps,clipPath:`inset(-9999px -9999px ${cut.toFixed(2)}px -9999px)`}))
+}
+
 export function streamSpringKeyframes(spring){
   const steps=Math.ceil(spring.duration/32)
   return Array.from({length:steps+1},(_,index)=>({

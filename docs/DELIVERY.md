@@ -23,9 +23,13 @@ dsh plugin --profile web add https://github.com/AumiSatori/dsh-ui-beautify/relea
 - 字体、用户图片/视频、SVG 与 HTML 保存在当前浏览器来源；不随账号自动跨设备同步。
 - 本卡片的 Artifact 阅读器不接管其他插件接口；多个预览窗口可能重叠。需要外部脚本、相邻文件或网络请求的 HTML 请用原生入口打开。
 
+## 0.7.0 发布验证
+
+见 [DSH 0.3 适配与验证](RELEASE-0.7.0.md)。
+
 ## 0.6.8 发布验证
 
-见 [热装卸与宿主兼容验证](RELEASE-0.6.8.md)。
+见 [热装卸与宿主兼容验证](https://github.com/AumiSatori/dsh-ui-beautify/blob/main/docs/RELEASE-0.6.8.md)。
 
 ## 0.6.7 发布验证
 

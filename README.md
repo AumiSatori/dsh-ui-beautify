@@ -4,13 +4,13 @@
 
 **UI & UX appearance plugin for DeepSeek Harness (DSH)** — bringing customizable glass/liquid-glass surfaces, floating task & Artifact cards, built-in Artifact preview, custom message bubbles, full-bleed backgrounds, interactive particle effects, focus mode, and smooth conversation motion.
 
-- **Latest Release:** `v0.6.8` ([Release Notes](docs/RELEASE-0.6.8.md) · [Download `.tgz`](https://github.com/AumiSatori/dsh-ui-beautify/releases/latest/download/dsh-ui-beautify.tgz))
-- **Compatibility:** DSH `>=0.2.1-rc.2 <0.3.0-0` · Node.js `22.13+` · **0** external runtime dependencies (uses host React & services)
+- **Latest Release:** `v0.7.0` ([Release Notes](docs/RELEASE-0.7.0.md) · [Download `.tgz`](https://github.com/AumiSatori/dsh-ui-beautify/releases/latest/download/dsh-ui-beautify.tgz))
+- **Compatibility:** DSH `>=0.2.1-rc.2 <0.4.0-0` · Node.js `22.13+` · **0** external runtime dependencies (uses host React & services)
 - **License:** MIT (code) · CC BY-NC-SA 4.0 (optional Whale-chan mascot assets, see [License & Notices](THIRD_PARTY_NOTICES.md))
 
 ![Home background and glass composer](assets/screenshots/home-046.png)
 
-**Documentation:** [0.6.8 Release Notes](docs/RELEASE-0.6.8.md) · [Feature Guide](docs/FEATURES.md) · [Delivery & Compatibility](docs/DELIVERY.md) · [Changelog](CHANGELOG.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md) · [简体中文文档](README.zh-CN.md)
+**Documentation:** [0.7.0 Release Notes](docs/RELEASE-0.7.0.md) · [Feature Guide](docs/FEATURES.md) · [Delivery & Compatibility](docs/DELIVERY.md) · [Changelog](CHANGELOG.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md) · [简体中文文档](README.zh-CN.md)
 
 ---
 

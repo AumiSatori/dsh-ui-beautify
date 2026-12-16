@@ -9,7 +9,7 @@ export const headerLayoutCss=`
   header[${MARK}] { position:relative; display:grid; grid-template-columns:minmax(0,1fr); padding-left:var(${LEFT},24px); padding-right:var(${END},24px); }
   header[${MARK}] > ${names('headerLeading')} { position:absolute; grid-area:auto; top:10px; inset-inline-start:12px; width:auto; min-width:0; height:30px; margin:0; }
   header[${MARK}] > ${names('headerLeading')}[${EMPTY}] { display:none; }
-  header[${MARK}] ${names('titleRow')} { grid-area:1/1; min-width:0; padding-inline:0 var(${TOOLS},0px); gap:8px 12px; }
+  header[${MARK}] ${names('titleRow')} { grid-area:1/1; min-width:0; padding-inline:max(0px,calc(var(--dsh-frame-leading-clearance,0px) - var(${LEFT},24px))) var(${TOOLS},0px); gap:8px 12px; }
   header[${LEADING_ROW}] > ${names('headerLeading')} { position:static; grid-area:1/1; justify-self:start; }
   header[${LEADING_ROW}] ${names('titleRow')} { grid-area:2/1; }
   header[${MARK}] ${names('titleCluster')} { flex:1 1 320px; min-width:0; margin-inline-end:0; flex-wrap:wrap; gap:6px 10px; }

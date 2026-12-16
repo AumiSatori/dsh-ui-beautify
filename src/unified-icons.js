@@ -103,7 +103,7 @@ function identify(button,doc){
   // Preserve the original glass pill, its sun/moon scene and all transitions.
   if(button.matches('.dcb-theme-toggle'))return null
   if(button.matches('.dcb-focus-toggle'))return 'background'
-  if(button.matches('.dcb-entry'))return 'tasks'
+  if(button.matches('.dcb-entry,[data-session-panel-toggle]'))return 'tasks'
   if(button.matches('.dcb-fullscreen-exit'))return 'exit'
   if(has('toggle')&&button.closest(SIDEBAR))return 'left'
   if(has('newSession'))return 'chat'

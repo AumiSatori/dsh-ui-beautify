@@ -25,6 +25,13 @@ export async function recycleFile(win,path){
  await fileOperation(win,'/dsh-ui-beautify/delete-file',{path},'删除失败，请重试。')
 }
 
+// DSH 0.3 moved opening, revealing and file associations from the Session
+// remote to `desktopFiles`. Present it with the earlier method names.
+export function desktopFilesApi(face){
+ if(typeof face?.open!=='function')return null
+ return{openWorkspacePath:request=>face.open(request),workspacePathApplications:typeof face.applications==='function'?request=>face.applications(request):undefined}
+}
+
 export async function fileApplications(api,path){
  if(typeof api?.workspacePathApplications!=='function'||typeof api?.openWorkspacePath!=='function')throw Error('当前宿主不支持打开方式，请升级 DSH 后重试。')
  const result=await api.workspacePathApplications({path})

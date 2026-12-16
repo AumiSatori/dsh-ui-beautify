@@ -1,4 +1,5 @@
 import {motion} from './motion.js'
+import {hostStyleText} from './host-styles.js'
 
 const MARK='data-dcb-stat-popover',MOVING='data-dcb-stat-moving',GHOST='data-dcb-stat-ghost'
 const stats='[data-session-stats-details],[data-session-stats-usage]'
@@ -10,11 +11,14 @@ export const statPopoverCss=`
 
 // These native portals are direct body children. Watch that boundary only;
 // streaming paragraphs and scroll events never trigger a page-wide scan.
+// DSH 0.3 wraps some of them in one [data-document-portal] element.
+export const portalPanel=node=>node.nodeType===1&&node.hasAttribute('data-document-portal')&&node.firstElementChild||node
+
 export function createStatPopoverMotion(doc,win,{enabled=true}={}){
   const records=new Map(),ghosts=new Map(),quiet=win.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
   let disposed=false,active=enabled
   const allowed=()=>!disposed&&active&&!doc.hidden&&!quiet.matches
-  const panelClass=tag=>doc.querySelector(`style[data-plugin-css="${tag}"]`)?.textContent.match(/\.([\w-]+_panel)\s*\{/)?.[1]
+  const panelClass=tag=>hostStyleText(doc,tag).match(/\.([\w-]+_panel)\s*\{/)?.[1]
   function kind(node){
     if(node.nodeType!==1||node.hasAttribute(GHOST)||node.getAttribute('role')!=='dialog')return null
     if(node.querySelector('[data-session-stats-details]'))return 'performance'
@@ -23,6 +27,15 @@ export function createStatPopoverMotion(doc,win,{enabled=true}={}){
     return contextClass&&node.classList.contains(contextClass)?'context':null
   }
   const visual=node=>{const s=win.getComputedStyle(node);return{opacity:s.opacity,transform:s.transform,filter:s.filter}}
+  // DSH 0.3 places these panels with CSS anchors and leaves the inline offsets
+  // empty. Take the painted box there, without the entry animation's movement.
+  function seat(node){
+    const left=parseFloat(node.style.left),top=parseFloat(node.style.top),size={width:node.offsetWidth,height:node.offsetHeight}
+    if(Number.isFinite(left)&&Number.isFinite(top))return{left,top,...size}
+    const rect=node.getBoundingClientRect(),transform=win.getComputedStyle(node).transform
+    const moved=transform&&transform!=='none'?new win.DOMMatrixReadOnly(transform):{e:0,f:0}
+    return{left:rect.left-moved.e,top:rect.top-moved.f,...size}
+  }
   const rest={opacity:1,transform:'none',filter:'blur(0px)'}
   const folded={opacity:0,transform:'translateY(8px)',filter:'blur(1px)'}
   function endGhost(record){
@@ -35,7 +48,7 @@ export function createStatPopoverMotion(doc,win,{enabled=true}={}){
     if(!node.isConnected||win.getComputedStyle(node).visibility==='hidden')return
     // Native placement is measured before any transform. Keep its fixed seat,
     // including after viewport clamping, separate from the animated rectangle.
-    record.box={left:parseFloat(node.style.left),top:parseFloat(node.style.top),width:node.offsetWidth,height:node.offsetHeight}
+    record.box=seat(node)
     if(record.placed)return
     record.placed=true
     if(!allowed()||typeof node.animate!=='function')return
@@ -81,18 +94,18 @@ export function createStatPopoverMotion(doc,win,{enabled=true}={}){
   // portal. This also makes an opening->closing reversal continuous.
   function capture(event){
     if(event.type==='keydown'&&event.key!=='Escape')return
-    for(const record of records.values())if(record.node.isConnected&&record.placed)record.snapshot=visual(record.node)
+    for(const record of records.values())if(record.node.isConnected&&record.placed){record.snapshot=visual(record.node);record.box=seat(record.node)}
   }
   const observer=new win.MutationObserver(changes=>{
-    for(const change of changes)for(const node of change.removedNodes){const record=records.get(node);if(record&&!node.isConnected)remove(record)}
-    for(const change of changes)for(const node of change.addedNodes)if(node.isConnected)attach(node)
+    for(const change of changes)if(change.removedNodes.length)for(const record of [...records.values()])if(!record.node.isConnected)remove(record)
+    for(const change of changes)for(const node of change.addedNodes)if(node.isConnected)attach(portalPanel(node))
   })
   function settle(){
     for(const record of records.values()){cancelEntry(record);record.snapshot=null}
     for(const record of [...ghosts.values()])endGhost(record)
   }
   const accessibility=()=>{if(!allowed())settle()}
-  for(const node of doc.body.children)attach(node,false)
+  for(const node of doc.body.children)attach(portalPanel(node),false)
   observer.observe(doc.body,{childList:true})
   for(const type of ['pointerdown','click','keydown'])doc.addEventListener(type,capture,true)
   quiet.addEventListener('change',accessibility);doc.addEventListener('visibilitychange',accessibility)
